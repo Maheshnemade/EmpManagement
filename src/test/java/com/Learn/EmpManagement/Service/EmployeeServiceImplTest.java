@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.Learn.EmpManagement.DTO.EmployeeDto;
 import com.Learn.EmpManagement.Entity.Employee;
 import com.Learn.EmpManagement.Exception.ResourceNotFoundException;
 import com.Learn.EmpManagement.Repository.EmployeeRepository;
@@ -26,47 +28,43 @@ import com.Learn.EmpManagement.Service.impl.EmployeeServiceImpl;
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceImplTest {
 
-    // Mock repository: no actual database connection.
     @Mock
     private EmployeeRepository employeeRepository;
 
-    // Real service object with mocked repository injected.
     @InjectMocks
     private EmployeeServiceImpl employeeService;
 
     private Employee employee;
 
-    // Runs before every test case.
     @BeforeEach
     void setUp() {
 
         employee = new Employee();
 
         employee.setId(1L);
-        employee.setFirstname("Mahesh");
-        employee.setLastName("Nemade");
-        employee.setEmail("mahesh@gmail.com");
+        employee.setFirstname("Alex");
+        employee.setLastName("Morgan");
+        employee.setEmail("alex.morgan@example.com");
+        employee.setRole("Software Engineer");
+        employee.setDepartment("Engineering");
     }
 
     // TEST 1: Employee exists.
     @Test
     void getEmployeeById_ShouldReturnEmployee_WhenEmployeeExists() {
 
-        // ARRANGE
         when(employeeRepository.findById(1L))
                 .thenReturn(Optional.of(employee));
 
-        // ACT
         var result = employeeService.getEmployeeById(1L);
 
-        // ASSERT
         assertNotNull(result);
+        assertEquals("Alex", result.getFirstName());
+        assertEquals("Morgan", result.getLastName());
+        assertEquals("alex.morgan@example.com", result.getEmail());
+        assertEquals("Software Engineer", result.getRole());
+        assertEquals("Engineering", result.getDepartment());
 
-        assertEquals("Mahesh", result.getFirstName());
-        assertEquals("Nemade", result.getLastName());
-        assertEquals("mahesh@gmail.com", result.getEmail());
-
-        // VERIFY
         verify(employeeRepository, times(1)).findById(1L);
     }
 
@@ -74,17 +72,69 @@ class EmployeeServiceImplTest {
     @Test
     void getEmployeeById_ShouldThrowException_WhenEmployeeDoesNotExist() {
 
-        // ARRANGE
         when(employeeRepository.findById(100L))
                 .thenReturn(Optional.empty());
 
-        // ACT + ASSERT
         assertThrows(
                 ResourceNotFoundException.class,
                 () -> employeeService.getEmployeeById(100L)
         );
 
-        // VERIFY
         verify(employeeRepository, times(1)).findById(100L);
+    }
+
+    // TEST 3: Search returns matching employees with all fields mapped.
+    @Test
+    void searchEmployees_ShouldReturnMatchingEmployees() {
+
+        when(employeeRepository.searchEmployees("Alex"))
+                .thenReturn(List.of(employee));
+
+        List<EmployeeDto> result =
+                employeeService.searchEmployees("Alex");
+
+        assertNotNull(result);
+        assertEquals(1, result.size());
+
+        EmployeeDto employeeDto = result.get(0);
+
+        assertEquals(1L, employeeDto.getId());
+        assertEquals("Alex", employeeDto.getFirstName());
+        assertEquals("Morgan", employeeDto.getLastName());
+        assertEquals("alex.morgan@example.com", employeeDto.getEmail());
+        assertEquals("Software Engineer", employeeDto.getRole());
+        assertEquals("Engineering", employeeDto.getDepartment());
+
+        verify(employeeRepository, times(1))
+                .searchEmployees("Alex");
+    }
+
+    // TEST 4: Search returns an empty list when no employees match.
+    @Test
+    void searchEmployees_ShouldReturnEmptyList_WhenNoMatchesFound() {
+
+        when(employeeRepository.searchEmployees("Unknown"))
+                .thenReturn(List.of());
+
+        List<EmployeeDto> result =
+                employeeService.searchEmployees("Unknown");
+
+        assertNotNull(result);
+        assertEquals(0, result.size());
+
+        verify(employeeRepository, times(1))
+                .searchEmployees("Unknown");
+    }
+
+    // TEST 5: Search passes the keyword to the repository.
+    @Test
+    void searchEmployees_ShouldPassKeywordToRepository() {
+
+        when(employeeRepository.searchEmployees("alex"))
+                .thenReturn(List.of(employee));
+
+        employeeService.searchEmployees("alex");
+
+        verify(employeeRepository).searchEmployees("alex");
     }
 }

@@ -10,5 +10,6 @@ public interface EmployeeService {
 	EmployeeDto getEmployeeById(Long employeeId);
 	List<EmployeeDto> getAllEmployees();
 	EmployeeDto updateEmployeeById(Long EmployeeId, EmployeeDto updatedEmployee);
+	List<EmployeeDto> searchEmployees(String keyword);
 	void deleteEmployeeById(Long EmployeeId);
 }
